@@ -1,0 +1,121 @@
+:root {
+  --fundo: #f7f4ee;
+  --texto: #1d1b18;
+  --cartao: #ffffff;
+  --marca: #6b3e1e;
+  --marca-clara: #f2e6d8;
+  --borda: #d8cfc2;
+  --foco: #1f5fbf;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+header {
+  background: var(--marca);
+  color: #fff;
+  padding: 20px 16px;
+}
+header h1 { margin: 0; font-size: 1.6rem; }
+header p { margin: 4px 0 0; opacity: .9; }
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.cartao {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 16px;
+}
+.cartao h2 { margin: 0 0 12px; font-size: 1.25rem; color: var(--marca); }
+.cartao h3 { font-size: 1.05rem; margin: 20px 0 4px; }
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+input, textarea, select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+}
+textarea { min-height: 180px; resize: vertical; }
+
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+button, .botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 2px solid var(--marca);
+  text-decoration: none;
+  cursor: pointer;
+}
+.principal { background: var(--marca); color: #fff; width: 100%; }
+.secundario { background: #fff; color: var(--marca); }
+button + button, .botao + .botao, button + .botao, .botao + button { margin-top: 8px; }
+
+.acoes { display: grid; gap: 8px; }
+
+.ajuda { color: #5b544b; font-size: .95rem; margin: 0 0 12px; }
+
+.musica {
+  border: 1px dashed var(--borda);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: var(--marca-clara);
+}
+.musica .remover { margin-top: 4px; }
+
+#status { min-height: 1.5em; font-weight: 600; }
+#status.erro { color: #a2281c; }
+
+ol#conferencia { padding-left: 22px; }
+ol#conferencia li { margin-bottom: 12px; }
+
+.lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+.lista small { color: #5b544b; }
+
+@media (min-width: 640px) {
+  .acoes { grid-template-columns: 1fr 1fr; }
+  button + button, .botao + .botao { margin-top: 0; }
+}

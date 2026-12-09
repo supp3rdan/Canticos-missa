@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folha de cantos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Folha de cantos</h1>
+    <p>Cole as letras, gere a folha em Word e os slides para o projetor.</p>
+  </header>
+
+  <main>
+    <section class="cartao">
+      <h2>Celebração</h2>
+      <label>Igreja
+        <input id="igreja" maxlength="120" autocomplete="off">
+      </label>
+      <label>Data
+        <input id="data" type="date">
+      </label>
+      <label>Tema do cabeçalho
+        <input id="tema" maxlength="120" autocomplete="off">
+      </label>
+    </section>
+
+    <section class="cartao">
+      <h2>Músicas</h2>
+      <p class="ajuda">Na ordem em que quiser. A folha sai na ordem da celebração.</p>
+      <div id="musicas"></div>
+      <button type="button" id="adicionar" class="secundario">+ Adicionar música</button>
+    </section>
+
+    <button type="button" id="gerar" class="principal">Gerar folha</button>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <section class="cartao" id="resultado" hidden>
+      <h2>Folha pronta</h2>
+      <div class="acoes">
+        <a id="baixar-docx" class="botao principal" download>Baixar folha (.docx)</a>
+        <button type="button" id="gerar-slides" class="secundario">Gerar slides (.pptx)</button>
+        <a id="baixar-pptx" class="botao secundario" download hidden>Baixar slides (.pptx)</a>
+      </div>
+      <h3>Conferir a ordem</h3>
+      <p class="ajuda">Se alguma música estiver na parte errada, troque aqui e salve. Isso ajuda o sistema a acertar nas próximas.</p>
+      <ol id="conferencia"></ol>
+      <button type="button" id="salvar-correcoes" class="secundario">Salvar correções</button>
+    </section>
+
+    <section class="cartao">
+      <h2>Folhas salvas</h2>
+      <ul id="salvas" class="lista"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
