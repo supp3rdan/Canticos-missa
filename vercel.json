@@ -5,8 +5,5 @@
       "includeFiles": "{model/**,index.html,style.css,app.js}",
       "maxDuration": 30
     }
-  },
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" }
-  ]
+  }
 }
