@@ -28,6 +28,9 @@ class FakeDB:
     def buscar_um(self, tabela, id_):
         return next((l for l in self.tabelas[tabela] if l["id"] == id_), None)
 
+    def listar_colunas(self, tabela, colunas, limite=500):
+        return [{"musicas": l["musicas"]} for l in self.tabelas[tabela]]
+
     def listar(self, tabela, limite=20):
         return list(reversed(self.tabelas[tabela]))[:limite]
 
@@ -90,6 +93,18 @@ class ServicoTest(unittest.TestCase):
             servico.criar_folha(db, None, None, None, [{"titulo": "X", "letra": "y", "parte": "inventada"}])
         with self.assertRaises(ValueError):
             servico.criar_folha(db, None, None, None, [{"titulo": "  ", "letra": "y"}])
+
+    def test_analisar_letra_acha_musica_salva_parecida(self):
+        db = FakeDB()
+        servico.criar_folha(db, None, None, None, MUSICAS)
+        analise = servico.analisar_letra(db, "Vinde, povo de Deus\n\ncantemos reunidos")
+        self.assertEqual(analise["titulo_sugerido"], "Vinde, povo de Deus")
+        self.assertEqual(analise["parecidas"][0]["titulo"], "Entrada")
+        self.assertEqual(analise["texto"], "Vinde, povo de Deus\n\ncantemos reunidos")
+
+    def test_analisar_letra_vazia_falha(self):
+        with self.assertRaises(ValueError):
+            servico.analisar_letra(FakeDB(), "   ")
 
 
 if __name__ == "__main__":

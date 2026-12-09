@@ -19,6 +19,7 @@ Ainda não publicada. Quando estiver no ar, o link e os dois prints reais vão a
 - **Geração:** `python-docx` (folha) e `python-pptx` (slides).
 - **Classificação:** TF-IDF + regressão logística (scikit-learn no treino; previsão em Python puro no backend). Enquanto não há exemplos suficientes, usa palavras-chave.
 - **Banco e arquivos:** Supabase (Postgres com RLS e Storage privado).
+- **OCR de imagens:** RapidOCR (ONNX) em um serviço separado, em `ocr/`, com Dockerfile. Fica fora da Vercel porque o pacote de OCR sozinho passa do limite de 250 MB da função.
 - **Front:** HTML, CSS e JS puro, sem framework.
 - **Sem LLM.**
 
@@ -39,7 +40,16 @@ pip install -r requirements-treino.txt
 python scripts/treinar_modelo.py            # ou --csv exemplos.csv
 ```
 
-Para publicar: conecte o repositório à Vercel e cadastre as duas variáveis de ambiente. Rode a migração em `supabase/migrations/` no projeto Supabase.
+Para publicar: conecte o repositório à Vercel e cadastre as variáveis `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `OCR_URL` e `OCR_TOKEN`. Rode a migração em `supabase/migrations/` no projeto Supabase.
+
+Para publicar o OCR (serviço separado, com Docker, por exemplo no Render ou Fly.io):
+
+```bash
+docker build -f ocr/Dockerfile -t ocr-letras .   # a partir da raiz do repositório
+docker run -p 8000:8000 -e OCR_TOKEN=uma-chave-longa ocr-letras
+```
+
+Use a mesma `OCR_TOKEN` na Vercel e no serviço. A URL pública do serviço vai em `OCR_URL`. Sem `OCR_URL`, o botão "Adicionar imagem" responde que a leitura não está configurada, e o resto do site funciona normalmente.
 
 ## Regras de negócio
 
@@ -63,9 +73,12 @@ Os testes cobrem ordem da missa, divisão em slides, classificação, geração 
 ## Limitações
 
 - Sem login: quem tem o link pode ver e criar folhas. Não serve para dados sensíveis.
+- O OCR lê o texto da foto, mas não identifica a música por catálogo na internet. Ele só reconhece músicas que já estão salvas no sistema e sugere título pela primeira linha.
+- A qualidade depende da foto: letra torta, sombra ou pouca luz pioram a leitura. Confira sempre o texto antes de gerar a folha.
+- Fotos em HEIC (formato padrão de alguns celulares) não são aceitas. Use JPEG, PNG ou WebP.
 - Sem o modelo treinado, a classificação depende só de palavras-chave, que erram em letras fora do padrão.
 - Os textos das músicas são de responsabilidade de quem usa. Cantos protegidos por direitos autorais precisam de licença da paróquia.
-- Não verificado nesta sessão: deploy na Vercel, conexão real com o Supabase, aparência dos slides no projetor.
+- Não verificado nesta sessão: deploy na Vercel, deploy do serviço OCR num host real, conexão real com o Supabase, aparência dos slides no projetor.
 
 ## Licença
 

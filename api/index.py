@@ -7,11 +7,11 @@ from typing import List, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import httpx  # noqa: E402
-from fastapi import FastAPI, Request  # noqa: E402
+from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from lib import liturgia, servico  # noqa: E402
+from lib import liturgia, ocr_cliente, servico  # noqa: E402
 from lib.classificador import decidir_parte, modelo_padrao  # noqa: E402
 from lib.supa import Supabase  # noqa: E402
 
@@ -62,6 +62,11 @@ async def _configuracao(request: Request, exc: KeyError):
 @app.exception_handler(httpx.HTTPError)
 async def _banco_fora(request: Request, exc: httpx.HTTPError):
     return JSONResponse(status_code=502, content={"detail": "Falha ao falar com o banco de dados"})
+
+
+@app.exception_handler(RuntimeError)
+async def _servico_indisponivel(request: Request, exc: RuntimeError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
 @app.get("/api/health")
@@ -118,3 +123,23 @@ def arquivo(folha_id: str, tipo: str):
 @app.post("/api/folhas/{folha_id}/partes")
 def corrigir(folha_id: str, entrada: CorrecoesIn):
     return servico.corrigir_partes(Supabase(), folha_id, [c.model_dump() for c in entrada.correcoes])
+
+
+@app.post("/api/letra/analisar")
+def analisar(entrada: LetraIn):
+    return servico.analisar_letra(Supabase(), entrada.letra)
+
+
+OCR_TIPOS = {"image/jpeg", "image/png", "image/webp"}
+OCR_MAX_BYTES = 4 * 1024 * 1024
+
+
+@app.post("/api/ocr")
+async def ocr(arquivo: UploadFile = File(...)):
+    if arquivo.content_type not in OCR_TIPOS:
+        return JSONResponse(status_code=415, content={"detail": "Envie uma imagem JPEG, PNG ou WebP"})
+    dados = await arquivo.read()
+    if len(dados) > OCR_MAX_BYTES:
+        return JSONResponse(status_code=413, content={"detail": "Imagem maior que 4 MB"})
+    linhas_lidas = ocr_cliente.extrair_linhas(dados, arquivo.content_type)
+    return servico.analisar_letra(Supabase(), "\n".join(linhas_lidas))

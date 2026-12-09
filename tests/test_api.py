@@ -39,6 +39,20 @@ class ApiTest(unittest.TestCase):
         })
         self.assertEqual(r.status_code, 422)
 
+    def test_analisar_com_texto_vazio_e_recusado_antes_do_banco(self):
+        r = self.client.post("/api/letra/analisar", json={"letra": "   \n  "})
+        self.assertEqual(r.status_code, 422)
+
+    def test_ocr_recusa_tipo_que_nao_e_imagem(self):
+        r = self.client.post("/api/ocr", files={"arquivo": ("x.txt", b"abc", "text/plain")})
+        self.assertEqual(r.status_code, 415)
+
+    def test_ocr_sem_servico_configurado_responde_503(self):
+        os.environ.pop("OCR_URL", None)
+        r = self.client.post("/api/ocr", files={"arquivo": ("x.png", b"\x89PNG", "image/png")})
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("OCR_URL", r.json()["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

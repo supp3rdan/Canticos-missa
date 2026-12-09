@@ -54,6 +54,15 @@ class Supabase:
         r.raise_for_status()
         return r.json()
 
+    def listar_colunas(self, tabela, colunas, limite=500):
+        r = self.http.get(
+            f"{self.url}/rest/v1/{tabela}",
+            params={"select": colunas, "limit": str(limite)},
+            headers=self._h(),
+        )
+        r.raise_for_status()
+        return r.json()
+
     def enviar_arquivo(self, bucket, caminho, dados, tipo):
         r = self.http.post(
             f"{self.url}/storage/v1/object/{bucket}/{caminho}",

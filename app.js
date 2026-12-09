@@ -34,12 +34,97 @@ function novaMusica(dados = {}) {
   div.innerHTML = `
     <label>Título <input class="titulo" maxlength="120" autocomplete="off"></label>
     <label>Letra <textarea class="letra" rows="8"></textarea></label>
+    <div class="ferramentas">
+      <button type="button" class="secundario analisar">Limpar e conferir</button>
+      <label class="botao secundario rotulo-arquivo">Adicionar imagem
+        <input type="file" class="imagem" accept="image/jpeg,image/png,image/webp" hidden>
+      </label>
+    </div>
+    <div class="sugestoes" aria-live="polite"></div>
     <label>Parte da celebração <select class="parte">${opcoesDePartes(dados.parte || "")}</select></label>
     <button type="button" class="secundario remover">Remover música</button>`;
   div.querySelector(".titulo").value = dados.titulo || "";
   div.querySelector(".letra").value = dados.letra || "";
   div.querySelector(".remover").addEventListener("click", () => div.remove());
+  div.querySelector(".analisar").addEventListener("click", () => conferirTexto(div));
+  div.querySelector(".imagem").addEventListener("change", (ev) => {
+    const arquivo = ev.target.files[0];
+    ev.target.value = "";
+    if (arquivo) lerImagem(div, arquivo);
+  });
   $("#musicas").appendChild(div);
+}
+
+function nomeDaParte(id) {
+  const p = partes.find((x) => x.id === id);
+  return p ? p.rotulo : id;
+}
+
+function mostrarSugestoes(cartao, analise) {
+  const area = cartao.querySelector(".sugestoes");
+  const letraEl = cartao.querySelector(".letra");
+  const tituloEl = cartao.querySelector(".titulo");
+  letraEl.value = analise.texto;
+  if (!tituloEl.value.trim() && analise.titulo_sugerido) tituloEl.value = analise.titulo_sugerido;
+
+  area.replaceChildren();
+  if (!analise.parecidas || !analise.parecidas.length) return;
+
+  const aviso = document.createElement("p");
+  aviso.className = "ajuda";
+  aviso.textContent = "Achei músicas parecidas já salvas. Se for uma delas, use a letra salva:";
+  area.appendChild(aviso);
+
+  analise.parecidas.forEach((m) => {
+    const linha = document.createElement("div");
+    linha.className = "sugestao";
+    const nome = document.createElement("span");
+    nome.textContent = m.parte ? `${m.titulo} · ${nomeDaParte(m.parte)}` : m.titulo;
+    const usar = document.createElement("button");
+    usar.type = "button";
+    usar.className = "secundario";
+    usar.textContent = "Usar esta letra";
+    usar.addEventListener("click", () => {
+      letraEl.value = m.letra;
+      tituloEl.value = m.titulo;
+      if (m.parte) cartao.querySelector(".parte").value = m.parte;
+      area.replaceChildren();
+      mensagem("Letra salva aplicada.");
+    });
+    linha.append(nome, usar);
+    area.appendChild(linha);
+  });
+}
+
+async function conferirTexto(cartao) {
+  const texto = cartao.querySelector(".letra").value;
+  if (!texto.trim()) return mensagem("Cole ou adicione a letra antes de conferir.", true);
+  mensagem("Conferindo o texto…");
+  try {
+    const analise = await api("/api/letra/analisar", { method: "POST", body: JSON.stringify({ letra: texto }) });
+    mostrarSugestoes(cartao, analise);
+    mensagem("Texto limpo. Confira antes de gerar a folha.");
+  } catch (e) {
+    mensagem(e.message, true);
+  }
+}
+
+async function lerImagem(cartao, arquivo) {
+  if (arquivo.size > 4 * 1024 * 1024) return mensagem("A imagem passa de 4 MB. Tire uma foto menor.", true);
+  mensagem("Lendo a imagem… pode levar alguns segundos.");
+  const dados = new FormData();
+  dados.append("arquivo", arquivo);
+  try {
+    const r = await fetch("/api/ocr", { method: "POST", body: dados });
+    const corpo = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error(typeof corpo.detail === "string" ? corpo.detail : "Não consegui ler a imagem.");
+    }
+    mostrarSugestoes(cartao, corpo);
+    mensagem("Letra lida da imagem. Confira o texto antes de gerar a folha.");
+  } catch (e) {
+    mensagem(e.message, true);
+  }
 }
 
 function lerFormulario() {

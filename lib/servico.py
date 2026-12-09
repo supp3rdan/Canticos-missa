@@ -10,6 +10,8 @@ from . import liturgia
 from .classificador import decidir_parte, modelo_padrao
 from .docx_folha import gerar_folha_docx
 from .pptx_slides import gerar_slides_pptx
+from .semelhanca import parecidas
+from .texto import limpar_letra, sugerir_titulo
 
 BUCKET = "folhas"
 TIPOS = {
@@ -118,3 +120,23 @@ def corrigir_partes(db, fid, correcoes):
     )
     # O slide antigo deixa de valer: a parte mudou. Quem quiser gera de novo.
     return db.atualizar("folhas", fid, {"musicas": musicas, "arquivo_pptx": None})
+
+
+def musicas_salvas(db):
+    """Todas as músicas já guardadas em folhas (para reconhecer as parecidas)."""
+    musicas = []
+    for linha in db.listar_colunas("folhas", "musicas"):
+        musicas.extend(linha.get("musicas") or [])
+    return musicas
+
+
+def analisar_letra(db, texto):
+    """Limpa o texto, sugere um título e lista músicas parecidas já salvas."""
+    limpo = limpar_letra(texto)
+    if not limpo:
+        raise ValueError("O texto está vazio")
+    return {
+        "texto": limpo,
+        "titulo_sugerido": sugerir_titulo(limpo),
+        "parecidas": parecidas(limpo, musicas_salvas(db)),
+    }
