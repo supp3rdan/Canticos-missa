@@ -53,6 +53,16 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(r.status_code, 503)
         self.assertIn("OCR_URL", r.json()["detail"])
 
+    def test_raiz_entrega_a_pagina(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Folha de cantos", r.text)
+        self.assertIn("text/html", r.headers["content-type"])
+
+    def test_js_e_css_sao_entregues(self):
+        self.assertEqual(self.client.get("/app.js").status_code, 200)
+        self.assertEqual(self.client.get("/style.css").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

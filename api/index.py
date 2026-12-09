@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import httpx  # noqa: E402
 from fastapi import FastAPI, File, Request, UploadFile  # noqa: E402
-from fastapi.responses import JSONResponse, Response  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, Response  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
 from lib import liturgia, ocr_cliente, servico  # noqa: E402
@@ -16,6 +16,30 @@ from lib.classificador import decidir_parte, modelo_padrao  # noqa: E402
 from lib.supa import Supabase  # noqa: E402
 
 app = FastAPI(title="Folha de cantos")
+RAIZ = Path(__file__).resolve().parent.parent
+
+# A Vercel manda todas as requisições para esta função, então a página e o JS/CSS
+# também são entregues aqui (senão a raiz responde 404).
+FRONT = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
+
+
+def _arquivo_front(nome, media):
+    return FileResponse(RAIZ / nome, media_type=media)
+
+
+@app.get("/", include_in_schema=False)
+def pagina():
+    return _arquivo_front(*FRONT["/"])
+
+
+@app.get("/style.css", include_in_schema=False)
+def estilo():
+    return _arquivo_front(*FRONT["/style.css"])
+
+
+@app.get("/app.js", include_in_schema=False)
+def script():
+    return _arquivo_front(*FRONT["/app.js"])
 
 
 class MusicaIn(BaseModel):
