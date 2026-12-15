@@ -3,6 +3,7 @@ from datetime import date
 from io import BytesIO
 
 from docx import Document
+from docx.oxml.ns import qn
 from pptx import Presentation
 
 from lib.docx_folha import gerar_folha_docx
@@ -20,11 +21,41 @@ class GeracaoTest(unittest.TestCase):
         doc = Document(BytesIO(dados))
         textos = [p.text for p in doc.paragraphs]
         self.assertIn("Igreja Teste", textos)
-        self.assertIn("Advento", textos)
-        self.assertIn("13/12/2026", textos)
-        self.assertIn("Entrada: Canto Um", textos)
-        self.assertIn("Final: Canto Dois", textos)
-        self.assertLess(textos.index("Entrada: Canto Um"), textos.index("Final: Canto Dois"))
+        self.assertIn("ADVENTO", textos)
+        self.assertIn("13 de dezembro de 2026", textos)
+        self.assertIn("ENTRADA", textos)
+        self.assertIn("1) Canto Um", textos)
+        self.assertIn("FINAL", textos)
+        self.assertIn("2) Canto Dois", textos)
+        self.assertLess(textos.index("1) Canto Um"), textos.index("2) Canto Dois"))
+
+    def test_docx_corpo_em_duas_colunas_e_cabecalho_em_uma(self):
+        doc = Document(BytesIO(gerar_folha_docx(None, None, None, MUSICAS)))
+        num = [s._sectPr.find(qn("w:cols")).get(qn("w:num")) for s in doc.sections]
+        self.assertEqual(len(doc.sections), 2)
+        self.assertIn(num[0], (None, "1"))
+        self.assertEqual(num[1], "2")
+
+    def test_docx_parte_aparece_uma_vez_e_numeracao_segue_a_folha(self):
+        musicas = [
+            {"titulo": "A", "letra": "x", "parte": "entrada"},
+            {"titulo": "B", "letra": "y", "parte": "entrada"},
+            {"titulo": "C", "letra": "z", "parte": "ofertorio"},
+        ]
+        textos = [p.text for p in Document(BytesIO(gerar_folha_docx(None, None, None, musicas))).paragraphs]
+        self.assertEqual(textos.count("ENTRADA"), 1)
+        self.assertIn("2) B", textos)
+        self.assertIn("3) C", textos)
+
+    def test_docx_refrao_em_negrito_e_repeticao_resumida(self):
+        letra = "Refrão:\nVem Senhor\nVem nos salvar\n\n1. Primeira\nestrofe\n\nVem Senhor\nVem nos salvar"
+        doc = Document(BytesIO(gerar_folha_docx(None, None, None, [{"titulo": "T", "letra": letra, "parte": "entrada"}])))
+        paragrafos = {p.text: p for p in doc.paragraphs}
+        refrao = paragrafos["Vem Senhor\nVem nos salvar"]
+        self.assertTrue(all(r.bold for r in refrao.runs))
+        self.assertFalse(any(r.bold for r in paragrafos["1. Primeira\nestrofe"].runs))
+        self.assertIn("(Refrão)", paragrafos)
+        self.assertNotIn("Refrão:", paragrafos)
 
     def test_pptx_tem_capa_titulo_e_um_slide_por_bloco(self):
         dados = gerar_slides_pptx("Igreja Teste", "Advento", MUSICAS)

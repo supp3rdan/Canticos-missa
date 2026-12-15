@@ -8,6 +8,7 @@ from datetime import date
 
 from . import liturgia
 from .classificador import decidir_parte, modelo_padrao
+from . import estrofes
 from .docx_folha import gerar_folha_docx
 from .pptx_slides import gerar_slides_pptx
 from .semelhanca import parecidas
@@ -29,7 +30,7 @@ def preparar_musicas(musicas: list) -> list:
     for m in musicas:
         titulo = (m.get("titulo") or "").strip()
         letra = (m.get("letra") or "").replace("\r\n", "\n").strip()
-        if not titulo or not letra:
+        if not titulo or not letra or not estrofes.analisar(letra):
             raise ValueError("Cada música precisa de título e letra")
         parte = m.get("parte")
         if parte:
